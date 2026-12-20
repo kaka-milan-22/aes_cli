@@ -1,10 +1,4 @@
-"""Text-mode decrypt error-message precision.
-
-binascii.Error is a subclass of ValueError, so the `except ValueError`
-clause must come AFTER the `except (binascii.Error, ...)` clause — otherwise
-a malformed-base64 input is reported with the generic "invalid input" message
-instead of the precise "must be base64 encoded" one.
-"""
+"""Malformed Base64 must have a distinct diagnostic before decryption."""
 
 import base64
 import os

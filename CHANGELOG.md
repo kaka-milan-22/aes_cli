@@ -1,5 +1,24 @@
 # Change Log
 
+## [1.4.0] 2026-12-20 — CLI and file safety
+
+### Security
+
+- Added `encrypt text --prompt` for hidden TTY input and `--stdin` for UTF-8 text and encrypted tokens. `--key-fd N` reads a key from a separate non-TTY descriptor and takes precedence over `ENCIPHERR_KEY`. An invalid descriptor or key stops the command.
+- Added `decrypt file --strict` to refuse streaming when the ciphertext exceeds the in-memory verification threshold. The default remains 64 MiB. Without strict mode, larger files still stage unverified plaintext before checking the final tag.
+- File operations use one input descriptor, bounded reads, a pinned output directory and private temporary files. Default publication uses an exclusive hard link. Only `--overwrite` allows replacement. Input aliases, symlinks and nonregular files are rejected.
+- SIGINT and SIGTERM trigger cleanup of staged output. SIGKILL, crashes and power loss can still leave files behind. Use a private directory.
+- Escaped status paths, stopped echoing invalid arguments, disabled long option abbreviations and enforced canonical URL-safe Base64. Updated cryptography to the 51.x series.
+
+### Compatibility
+
+- Preserved the 1.x ciphertext format, optional filename binding, positional text arguments and environment keys. `--quiet` suppresses banners and status lines. Quiet text decryption preserves the original bytes without an extra newline.
+- File mode requires POSIX. The default no-overwrite operation fails on filesystems without hard links. The in-memory threshold accepts 0 through 1024 MiB. Stdin accepts 16 MiB of plaintext or 32 MiB of encoded data. Key descriptors accept up to 4096 bytes.
+
+### Tests
+
+- Added concurrent writer, signal interruption, input validation, file identity, permission and authentication failure tests. The shell self-test uses a private directory and the checked-out CLI via uv.
+
 ## [1.3.7] 2026-06-05 — fix copyright holder name
 
 No functional change.

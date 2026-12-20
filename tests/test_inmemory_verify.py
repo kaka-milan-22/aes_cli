@@ -9,7 +9,6 @@ unverified plaintext on disk. The in-memory path must not.
 
 import base64
 import os
-import tempfile
 
 import pytest
 from cryptography.exceptions import InvalidTag
@@ -52,13 +51,13 @@ def test_tampered_small_file_never_opens_temp_file(tmp_path, monkeypatch):
     out.write_bytes(raw)
 
     opened = []
-    real = tempfile.NamedTemporaryFile
+    real = encipherr._atomic_output
 
     def spy(*args, **kwargs):
-        opened.append(kwargs.get("dir"))
+        opened.append(args[1])
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(encipherr.tempfile, "NamedTemporaryFile", spy)
+    monkeypatch.setattr(encipherr, "_atomic_output", spy)
 
     dec = tmp_path / "out.dec"
     with pytest.raises(InvalidTag):
@@ -89,19 +88,21 @@ def test_inmem_max_param_overrides_global(tmp_path, monkeypatch):
     out.write_bytes(raw)
 
     opened = []
-    real = tempfile.NamedTemporaryFile
+    real = encipherr._atomic_output
 
     def spy(*args, **kwargs):
-        opened.append(kwargs.get("dir"))
+        opened.append(args[1])
         return real(*args, **kwargs)
 
-    monkeypatch.setattr(encipherr.tempfile, "NamedTemporaryFile", spy)
+    monkeypatch.setattr(encipherr, "_atomic_output", spy)
 
     dec = tmp_path / "out.dec"
     with pytest.raises(InvalidTag):
         encipherr.decrypt_file_stream(str(out), str(dec), KEY, inmem_max=0)
 
     assert opened, "inmem_max=0 should force the streaming path (temp opened)"
+    assert not dec.exists()
+    assert not list(tmp_path.glob(".encipherr_tmp_*"))
 
 
 def test_cli_inmem_max_flag_roundtrip(tmp_path, monkeypatch):
